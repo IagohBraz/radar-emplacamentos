@@ -36,7 +36,7 @@ def ler_ouro():
     return mercado, modelos
 
 
-def insights(ranking, dez, lider, varejo):
+def insights(ranking, top, lider, varejo):
     if varejo is None:
         st.write(f"**{lider.nome}** lidera o ranking geral. O volume de varejo está indisponível.")
     elif lider.nome == varejo.nome:
@@ -55,13 +55,13 @@ def insights(ranking, dez, lider, varejo):
             "foram por venda direta."
         )
 
-    canais = dez.dropna(subset=["pct_direta"])
+    canais = top.dropna(subset=["pct_direta"])
     if canais.empty:
-        st.write("A participação de venda direta está indisponível para os dez primeiros.")
+        st.write(f"A participação de venda direta está indisponível para os {len(top)} primeiros.")
     else:
         dependencia = canais.loc[canais["pct_direta"].idxmax()]
         st.write(
-            f"Entre os dez primeiros, **{dependencia.nome}** tem a maior participação de venda direta, "
+            f"Entre os {len(top)} primeiros, **{dependencia.nome}** tem a maior participação de venda direta, "
             f"com **{percentual(dependencia.pct_direta)}**."
         )
 
@@ -83,19 +83,19 @@ def insights(ranking, dez, lider, varejo):
             st.write(f"**{destaque.nome}** teve a {coluna} e {verbo} **{posicoes} {unidade}**.")
 
 
-def grafico_canais(dez):
-    canais = dez.melt(
+def grafico_canais(top):
+    canais = top.melt(
         id_vars=["nome"], value_vars=["venda_direta", "varejo"],
         var_name="canal", value_name="volume",
     ).dropna(subset=["volume"])
     if canais.empty:
-        st.info("Os volumes por canal estão indisponíveis para os dez primeiros.")
+        st.info(f"Os volumes por canal estão indisponíveis para os {len(top)} primeiros.")
         return
     canais["canal"] = canais["canal"].map({"venda_direta": "Venda direta", "varejo": "Varejo"})
     canais["volume_br"] = canais["volume"].map(numero)
     grafico = alt.Chart(canais).mark_bar().encode(
         x=alt.X("volume:Q", title="Emplacamentos", axis=EIXO_INTEIRO),
-        y=alt.Y("nome:N", title=None, sort=dez["nome"].tolist()),
+        y=alt.Y("nome:N", title=None, sort=top["nome"].tolist()),
         color=alt.Color("canal:N", title=None, scale=alt.Scale(
             domain=["Venda direta", "Varejo"], range=CORES,
         )),
@@ -189,7 +189,7 @@ def main():
     lider = ranking.iloc[0]
     com_varejo = ranking.dropna(subset=["varejo"])
     varejo = None if com_varejo.empty else com_varejo.loc[com_varejo["varejo"].idxmax()]
-    dez = ranking.head(10)
+    top = ranking.head(20)
     resumo, simulacao = st.tabs(["Emplacamentos", "Cenários"])
     with resumo:
         total, eletrificados, geral, consumidor = st.columns(4)
@@ -201,9 +201,9 @@ def main():
         consumidor.metric("Líder do varejo", varejo.nome if varejo is not None else "Indisponível")
         st.caption("Mercado total e eletrificados incluem automóveis e comerciais leves.")
         st.subheader("O que os dados dizem")
-        insights(ranking, dez, lider, varejo)
-        st.subheader("Venda direta e varejo entre os dez primeiros")
-        grafico_canais(dez)
+        insights(ranking, top, lider, varejo)
+        st.subheader(f"Top {len(top)} modelos por emplacamentos — venda direta e varejo")
+        grafico_canais(top)
         st.subheader("Híbridos e elétricos por mês")
         grafico_eletrificados(mercado)
     with simulacao:
