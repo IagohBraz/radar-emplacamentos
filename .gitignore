@@ -1,0 +1,7 @@
+plataforma.duckdb*
+dados/pdf/*
+dados/status/*
+!.gitkeep
+__pycache__/
+.venv/
+

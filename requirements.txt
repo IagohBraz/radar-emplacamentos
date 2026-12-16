@@ -1,0 +1,7 @@
+duckdb
+pandas
+streamlit
+requests
+beautifulsoup4
+pdfplumber
+
